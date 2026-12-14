@@ -32,6 +32,10 @@ IMPORTANT RULES:
 3. Do not explain anything.
 4. Do not add extra text.
 5. Every field must exist.
+6. Every array must contain ONLY strings, never objects or nested arrays.
+7. Summarize each project, education entry, and experience entry as one readable string.
+8. Use empty strings or empty arrays for unavailable details. The score must be a number from 0 to 100.
+9. Keep entries concise so the complete JSON fits within the response limit.
 
 Response Format:
 
@@ -53,7 +57,11 @@ Response Format:
 }
 `),
    new HumanMessage(resumeText),
-    ])
+    ], { response_format: { type: "json_object" } })
+
+    if (response.response_metadata?.finish_reason === "length") {
+        throw new Error("Resume analysis was cut short. Please try again with a shorter resume.")
+    }
 
     return response.content;
 }

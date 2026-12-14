@@ -64,7 +64,7 @@ const Navbar = ({ label }) => {
             <div className='mx-auto flex h-12 max-w-7xl items-center justify-start px-3 sm:px-5'>
                 <div onClick={() => navigate("/dashboard")}
                     className='flex cursor-pointer items-center gap-1.5'>
-                    <span className='text-sm font-extrabold sm:text-base text-[#0A0A0A]'>FresherAI</span>
+                    <span className='text-sm font-extrabold sm:text-base text-[#0A0A0A]'>Prepwise AI</span>
                     <span className='hidden rounded bg-black/5 px-1.5 py-0.5 text-[10px] text-black/50 sm:block'>{label}</span>
                 </div>
 
@@ -84,6 +84,7 @@ function Scorer({ user, setUser }) {
     const uploadResume = async () => {
         if (!file) {
             alert("Please select a PDF")
+            return
         }
         try {
             setLoading(true)
@@ -111,7 +112,7 @@ function Scorer({ user, setUser }) {
 
         } catch (error) {
             console.log(error)
-            alert("Upload failed")
+            alert(error.response?.data?.message || "Upload failed. Please check that the backend is running and try again.")
             setLoading(false)
         }
     }

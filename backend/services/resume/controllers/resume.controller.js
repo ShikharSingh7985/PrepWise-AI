@@ -6,12 +6,13 @@ import redis from "../../../shared/redis/redis.js";
 import { resumeAgent } from "../agents/resume.agent.js";
 import extractText from "../config/pdf.js";
 import Resume from "../models/resume.model.js";
-import fs from "fs"
+import { unlink } from "node:fs/promises"
+import { parseResumeData } from "../utils/resumeData.js"
 
 
 export const uploadResume = async (req,res) => {
+    const file = req.file;
     try {
-        const file = req.file;
         if(!file){
             return res.status(400).json({
                 success:false,
@@ -31,7 +32,7 @@ export const uploadResume = async (req,res) => {
 
         const aiResponse = await resumeAgent(resumeText)
 
-        const resumeData = JSON.parse(aiResponse)
+        const resumeData = parseResumeData(aiResponse)
 
         let resume = await Resume.findOne({userId})
 
@@ -53,8 +54,6 @@ export const uploadResume = async (req,res) => {
 
         await redis.set(`resume:${userId}`,JSON.stringify(resume));
 
-        await fs.unlinkSync(file.path);
-
         return res.status(200).json({
             success:true,
             message:"Resume analyzed successfully",
@@ -65,14 +64,20 @@ export const uploadResume = async (req,res) => {
     } catch (error) {
         console.log(error)
 
-        if(file){
-            await fs.unlinkSync(file.path);
-        }
         return res.status(500).json({
             success:false,
             message:error.message,
         })
-        
+    } finally {
+        if (file?.path) {
+            try {
+                await unlink(file.path)
+            } catch (cleanupError) {
+                if (cleanupError.code !== "ENOENT") {
+                    console.error("Failed to delete uploaded resume", cleanupError)
+                }
+            }
+        }
     }
 }
 
