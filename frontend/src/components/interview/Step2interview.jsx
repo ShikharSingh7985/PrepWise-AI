@@ -45,16 +45,41 @@ const navigate = useNavigate()
   // Speech recognition
 
   useEffect(()=>{
-    if(!("webkitSpeechRecognition" in window))return;
-    const rec = new window.webkitSpeechRecognition()
-     rec.lang = "en-US";
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SpeechRecognition) return;
+
+    const rec = new SpeechRecognition();
+    let nextFinalResultIndex = 0;
+    rec.lang = "en-US";
     rec.continuous = true;
     rec.interimResults = false;
-    rec.onresult = (e)=>{
-      const t = e.results[e.results.length - 1][0].transcript;
-      setAnswer((prev)=>prev + " "+ t)
-    }
-    recognitionRef.current = rec
+
+    rec.onstart = () => {
+      nextFinalResultIndex = 0;
+    };
+    rec.onresult = (event) => {
+      const finalized = [];
+      for (let index = Math.max(event.resultIndex, nextFinalResultIndex); index < event.results.length; index++) {
+        const result = event.results[index];
+        if (!result.isFinal) break;
+
+        const transcript = result[0].transcript.trim();
+        if (transcript) finalized.push(transcript);
+        nextFinalResultIndex = index + 1;
+      }
+
+      if (finalized.length) {
+        setAnswer((previous) => previous + (previous && !/\s$/.test(previous) ? " " : "") + finalized.join(" "));
+      }
+    };
+    recognitionRef.current = rec;
+
+    return () => {
+      rec.onstart = null;
+      rec.onresult = null;
+      rec.abort();
+      recognitionRef.current = null;
+    };
   },[])
 
 
